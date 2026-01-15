@@ -1,0 +1,38 @@
+version: "3.8"
+services:
+  db:
+    image: postgres:15
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: password
+      POSTGRES_DB: erpcrm
+    volumes:
+      - db_data:/var/lib/postgresql/data
+    restart: unless-stopped
+
+  backend:
+    build: ./backend
+    depends_on:
+      - db
+    environment:
+      - DATABASE_URL=postgresql+asyncpg://postgres:password@db:5432/erpcrm
+      - TG_BOT_TOKEN=8434194751:AAFpoAk_7TILbyaMVfxavpsxOqJzGQztuNc
+      - ADMIN_CHAT_ID=5380343834
+    ports:
+      - "8000:8000"
+    restart: unless-stopped
+
+  bot:
+    build: ./backend
+    command: ["python", "-m", "app.bot"]
+    depends_on:
+      - backend
+      - db
+    environment:
+      - DATABASE_URL=postgresql+asyncpg://postgres:password@db:5432/erpcrm
+      - TG_BOT_TOKEN=8434194751:AAFpoAk_7TILbyaMVfxavpsxOqJzGQztuNc
+      - ADMIN_CHAT_ID=5380343834
+    restart: unless-stopped
+
+volumes:
+  db_data:
